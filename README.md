@@ -2,6 +2,8 @@
 
 Multi-user web app that helps job seekers find roles fitting the career arc they're already building.
 
+> **Status: not deployed.** The production install at `throughline.digitalseraph.com` was torn down on 2026-12-25 because it wasn't being used. The code is kept here; the deployment docs below still describe how to stand it up again.
+
 **Product stance:** radical match transparency, depth over breadth, career-narrative lens. See [`docs/superpowers/specs/2026-04-21-throughline-design.md`](docs/superpowers/specs/2026-04-21-throughline-design.md) for the full design.
 
 ## Requirements
@@ -70,7 +72,7 @@ The E2E spec drives the full happy path: register → upload resume → create s
 
 ## Production
 
-This install ships on **Laravel Forge → DigitalOcean (droplet + managed Postgres 16 + managed Redis 7 + Spaces) → Cloudflare**, with **Postmark** for transactional email and **Sentry** for error monitoring (backend + frontend).
+Not currently deployed (see Status above). The last install ran on **Laravel Forge → DigitalOcean (droplet + managed Postgres 16 + managed Redis 7 + Spaces) → Cloudflare**, with **Postmark** for transactional email and **Sentry** for error monitoring (backend + frontend).
 
 - [`docs/external-accounts-setup.md`](docs/external-accounts-setup.md) — every external account this install uses (DigitalOcean, Cloudflare, Postmark, Sentry, OpenAI, Anthropic, Google + GitHub OAuth, Adzuna, USAJobs) and how to create + wire each one.
 - [`docs/deployment-forge.md`](docs/deployment-forge.md) — the concrete Forge + DigitalOcean + Cloudflare runbook (this install's deployment path).
