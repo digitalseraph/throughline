@@ -50,6 +50,36 @@ class FetchJobSourceTest extends TestCase
         $this->assertFalse($source->is_enabled, 'auto-pause after 3 consecutive failures');
     }
 
+    public function test_only_one_fetch_per_source_is_queued_at_a_time(): void
+    {
+        Queue::fake();
+        $source = JobSource::factory()->create();
+        $other = JobSource::factory()->create();
+
+        // The ingestion tick runs every minute; a fetch still queued or running
+        // must not be dispatched again for the same source.
+        FetchJobSource::dispatch($source->id);
+        FetchJobSource::dispatch($source->id);
+        FetchJobSource::dispatch($other->id);
+
+        Queue::assertPushedTimes(FetchJobSource::class, 2);
+        Queue::assertPushed(FetchJobSource::class, fn ($job) => $job->jobSourceId === $source->id);
+        Queue::assertPushed(FetchJobSource::class, fn ($job) => $job->jobSourceId === $other->id);
+    }
+
+    public function test_unique_lock_is_released_after_a_fetch_runs(): void
+    {
+        // phpunit.xml uses the sync queue, so each dispatch runs to completion
+        // and must release the lock for the next one.
+        Http::fake(['boards-api.greenhouse.io/*' => Http::response(['jobs' => []])]);
+        $source = JobSource::factory()->create(['source_type' => 'greenhouse', 'identifier' => 'stripe']);
+
+        FetchJobSource::dispatch($source->id);
+        FetchJobSource::dispatch($source->id);
+
+        Http::assertSentCount(2);
+    }
+
     public function test_existing_jobs_get_last_seen_refreshed_not_duplicated(): void
     {
         Queue::fake();

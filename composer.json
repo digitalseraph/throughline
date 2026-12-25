@@ -13,7 +13,7 @@
         "anthropic-ai/sdk": "^0.16.0",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/framework": "^12.0",
-        "laravel/horizon": "^5.45",
+        "laravel/horizon": "^5.47",
         "laravel/reverb": "^1.10",
         "laravel/socialite": "^5.26",
         "laravel/tinker": "^2.10.1",

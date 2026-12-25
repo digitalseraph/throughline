@@ -7,18 +7,32 @@ use App\Models\JobSource;
 use App\Services\Jobs\DriverRegistry;
 use App\Services\Jobs\Exceptions\DriverFetchFailed;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class FetchJobSource implements ShouldQueue
+/**
+ * Unique per source: the ingestion tick dispatches every minute until
+ * last_fetched_at moves, so a slow fetch would otherwise be queued again
+ * each minute while it runs.
+ */
+class FetchJobSource implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
 
+    /** Lock expiry in seconds, so a crashed worker can't block a source forever. */
+    public int $uniqueFor = 3600;
+
     public function __construct(public int $jobSourceId) {}
+
+    public function uniqueId(): string
+    {
+        return (string) $this->jobSourceId;
+    }
 
     public function handle(DriverRegistry $registry): void
     {
