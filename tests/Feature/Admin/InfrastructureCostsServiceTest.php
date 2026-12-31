@@ -71,12 +71,12 @@ class InfrastructureCostsServiceTest extends TestCase
             'input_tokens' => 100,
             'output_tokens' => 100,
             'estimated_cost_usd' => 99.99,
-            'created_at' => CarbonImmutable::now()->subMonth()->startOfMonth()->addDays(10),
+            'created_at' => CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth()->addDays(10),
         ]);
 
         $service = app(InfrastructureCosts::class);
         $this->assertEqualsWithDelta(3.50, $service->aiSpendForMonth(CarbonImmutable::now()), 0.01);
-        $this->assertEqualsWithDelta(99.99, $service->aiSpendForMonth(CarbonImmutable::now()->subMonth()), 0.01);
+        $this->assertEqualsWithDelta(99.99, $service->aiSpendForMonth(CarbonImmutable::now()->subMonthNoOverflow()), 0.01);
     }
 
     public function test_record_snapshot_is_idempotent(): void

@@ -18,7 +18,7 @@ class CostsCloseMonth extends Command
         $monthOpt = (string) $this->option('month');
         $month = $monthOpt !== ''
             ? CarbonImmutable::createFromFormat('Y-m', $monthOpt)->startOfMonth()
-            : CarbonImmutable::now()->subMonth()->startOfMonth();
+            : CarbonImmutable::now()->subMonthNoOverflow()->startOfMonth();
 
         $snapshot = $costs->recordSnapshotForMonth($month);
         $this->info("Snapshot recorded for {$month->format('Y-m')}: total \${$snapshot->total_usd} (fixed \${$snapshot->fixed_costs_usd}, AI \${$snapshot->ai_costs_usd}).");

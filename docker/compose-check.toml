@@ -1,0 +1,28 @@
+# What the maintainer's compose-check tool tests: it starts compose.yaml from a
+# fresh clone in Docker and Podman, and checks live changes and that data stays.
+ports = ["WEB_PORT", "VITE_PORT", "WS_PORT"]
+path = "/login"
+tests = [["test"], ["e2e"]]
+
+[[live]]
+name = "server"
+file = "resources/views/app.blade.php"
+find = "<head>"
+replace = "<head><!-- live-check -->"
+path = "/login"
+expect = "live-check"
+
+# Files that git ignores can hold real keys: no page may serve them
+[[private]]
+file = ".env"
+paths = ["/.env", "/@fs/app/.env", "/@fs/app/.env?raw", "/@fs/app/.env?import&raw", "/@fs/checkout/.env", "/@fs/checkout/.env?raw"]
+
+[[private]]
+file = "auth.json"
+paths = ["/auth.json", "/@fs/app/auth.json", "/@fs/app/auth.json?raw", "/@fs/checkout/auth.json"]
+
+[data]
+service = "postgres"
+write = ["psql", "-U", "throughline", "-c", "UPDATE users SET name = 'Kept Name'"]
+read = ["psql", "-U", "throughline", "-c", "SELECT name FROM users"]
+expect = "Kept Name"

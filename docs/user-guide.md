@@ -372,7 +372,7 @@ If self-service settings are something you need, that's a future-plan item.
 
 ### "My resume says 'Parsing…' forever"
 
-Check the queue listener is running. Locally, `composer run dev` starts it. If you stopped the dev server mid-parse, the job may be in-flight or waiting. Restart, or click **Retry parse** on the resume detail page.
+Check the queue listener is running. Locally, `docker compose up` starts it. If you stopped the dev server mid-parse, the job may be in-flight or waiting. Restart, or click **Retry parse** on the resume detail page.
 
 Also verify your `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` in `.env` — invalid keys cause the job to fail silently; check `storage/logs/laravel.log` for `Unauthorized` messages.
 

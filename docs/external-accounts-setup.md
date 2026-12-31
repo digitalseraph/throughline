@@ -404,7 +404,7 @@ Upload a resume through the web UI in production. Then in the DO Spaces console,
 
 ### Dev
 
-`composer run dev` starts Reverb automatically on port 8080 alongside PHP, Vite, and the queue listener. The `.env` vars in `.env.example` drive it.
+`docker compose up` starts Reverb on port 8080 alongside PHP, Vite, and the queue listener, with the settings in `compose.yaml`.
 
 ### Production
 

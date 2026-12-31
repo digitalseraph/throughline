@@ -6,35 +6,17 @@ Multi-user web app that helps job seekers find roles fitting the career arc they
 
 **Product stance:** radical match transparency, depth over breadth, career-narrative lens. See [`docs/superpowers/specs/2026-04-21-throughline-design.md`](docs/superpowers/specs/2026-04-21-throughline-design.md) for the full design.
 
-## Requirements
-
-- PHP 8.4
-- Composer 2.x
-- Node 20+
-- Docker (for Postgres 16 + pgvector + Redis)
-
 ## Setup
 
+You need Docker or Podman, with Compose.
+
 ```bash
-composer install
-npm install
-cp .env.example .env
-php artisan key:generate
-
-# Start Postgres + Redis via Docker
-docker compose up -d
-
-# Run migrations and seed data
-php artisan migrate --seed
-
-# Start the dev stack (PHP + queue listener + Vite + Reverb)
-composer run dev
+docker compose up
 ```
 
-Open http://localhost:8000.
+Open http://localhost:8000. The login for the sample data and the other commands are at the top of [`compose.yaml`](compose.yaml). Pages update as you edit.
 
-> **Windows note:** if `php` on your PATH lacks `pdo_pgsql`, use the explicit Herd binary:
-> `/c/Users/david/.config/herd/bin/php84/php.exe artisan migrate --seed`
+It uses no real accounts, so resumes are not parsed and jobs are not ranked, until you add [your own API keys](docs/getting-started.md#add-your-api-keys).
 
 ## Environment variables
 
@@ -52,18 +34,8 @@ Open http://localhost:8000.
 ## Tests
 
 ```bash
-# PHP test suite
-php artisan test --compact
-```
-
-## Running the E2E smoke
-
-```bash
-# Install Playwright browser binaries (once)
-npm run test:e2e:install
-
-# Run against a testing-env server (spun up automatically by Playwright)
-npm run test:e2e
+docker compose run --rm test    # build and all PHP tests
+docker compose run --rm e2e     # the browser test
 ```
 
 The E2E spec drives the full happy path: register → upload resume → create search profile → seed jobs → recompute stage-1 matches → view ranked feed → apply stage-2 rerank → assert fit-score badge, narrative, and gap chips → promote user to admin → visit `/admin` and assert Overview heading. It relies on `TestingServiceProvider` (fake `AiClient` returning deterministic vectors and canned rerank output) and test-only routes exposed only when `APP_ENV=testing`.

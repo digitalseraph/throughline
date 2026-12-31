@@ -17,30 +17,17 @@ This repository was extracted from the `digitalseraph-meta` monorepo after Plan 
 
 ## Local setup
 
-```bash
-composer install
-npm install
-cp .env.example .env
-php artisan key:generate
-docker compose up -d
-php artisan migrate --seed
-composer run dev
-```
+`docker compose up` (or `podman compose up`) starts everything on http://localhost:8000: PHP, queue worker, Vite, Reverb, Postgres and Redis, with a made-up job search and live reload. Nothing else to install. The login is at the top of `compose.yaml`.
 
-Dev server: http://localhost:8000. Vite: 5173. Postgres: 5432 (Docker). Redis: 6379 (Docker).
-
-## Dev environment quirks (Windows)
-
-- The `php` on PATH (Herd shim or equivalent) may lack `pdo_pgsql`. Use the explicit Herd PHP for all artisan against Postgres: `/c/Users/david/.config/herd/bin/php84/php.exe artisan …`
-- Horizon's `ext-pcntl` is Linux-only. The package is installed but `horizon:work` won't run locally on Windows. Use `queue:listen` for dev (part of `composer run dev`); Horizon kicks in in production.
-- Poppler's `pdftotext.exe` must be on PATH for resume PDFs to parse locally. `winget install poppler` works.
-- Playwright E2E tests require a Chromium binary. Run `npm run test:e2e:install` once to cache it. The E2E suite may not run in restricted CI environments without a display; the PHP suite is the primary gate.
+- **It reaches no real account.** `compose.yaml` sets every outside key to empty, which wins over `.env`. A new key in `config/` must be added there; `tests/Unit/DevContainersTest.php` fails until it is. Without keys, resumes are not parsed and jobs are not ranked. The scheduler does not run.
+- `docker compose restart app` picks up new packages and migrations. Data stays until `docker compose down -v`.
+- Artisan: `docker compose exec app sh docker/dev-entrypoint.sh php artisan ...`
+- Tests, on a copy and with databases of their own: `docker compose run --rm test` (build, all PHP tests), `run --rm test <file>`, `run --rm e2e`.
 
 ## Key commands
 
-- `docker compose up -d` — start Postgres + Redis containers (required before `composer run dev`)
+- `docker compose up` — start the whole app
 - `docker compose logs -f postgres` — tail Postgres logs
-- `composer run dev` — start PHP + queue listener + Vite concurrently
 - `php artisan test --compact` — run the PHP test suite
 - `php artisan test --filter=SomeTest` — run one test
 - `npm run test:e2e` — run Playwright E2E smoke against the testing environment

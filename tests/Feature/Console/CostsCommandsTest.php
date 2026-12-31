@@ -36,7 +36,7 @@ class CostsCommandsTest extends TestCase
 
         $snap = InfrastructureCostSnapshot::first();
         $this->assertNotNull($snap);
-        $this->assertSame(now()->subMonth()->startOfMonth()->toDateString(), $snap->snapshot_month->toDateString());
+        $this->assertSame(now()->subMonthNoOverflow()->startOfMonth()->toDateString(), $snap->snapshot_month->toDateString());
     }
 
     public function test_close_month_accepts_explicit_month_option(): void
