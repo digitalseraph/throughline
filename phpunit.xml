@@ -18,6 +18,15 @@
         </include>
     </source>
     <php>
+        <!-- Laravel reads these before <env>. They win over the settings of a running container, so the
+             tests can never empty its development database. -->
+        <server name="APP_ENV" value="testing"/>
+        <server name="BROADCAST_CONNECTION" value="log"/>
+        <server name="CACHE_STORE" value="array"/>
+        <server name="DB_DATABASE" value="throughline_test"/>
+        <server name="MAIL_MAILER" value="array"/>
+        <server name="QUEUE_CONNECTION" value="sync"/>
+        <server name="SESSION_DRIVER" value="array"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

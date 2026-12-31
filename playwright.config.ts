@@ -10,7 +10,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
   },
   webServer: {
-    command: 'C:/Users/david/.config/herd/bin/php84/php.exe artisan serve --env=testing --port=8000',
+    command: `${process.env.PHP_BINARY ?? 'php'} artisan serve --env=testing --port=8000`,
     url: 'http://localhost:8000',
     reuseExistingServer: !process.env.CI,
     timeout: 30000,

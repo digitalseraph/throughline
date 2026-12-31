@@ -1,31 +1,199 @@
+# Local development. Start the app with one command:
+#
+#   docker compose up      (or: podman compose up)
+#
+# Then open http://localhost:8000 and sign in as owner@example.com with the
+# password local-only (a new database only). Pages update as you edit.
+# After changing packages or adding a migration: docker compose restart app
+# Your data stays until you run: docker compose down -v
+# Other ports: WEB_PORT=8001 VITE_PORT=5174 WS_PORT=8081 docker compose up
+#
+# It reaches no real account: the keys below stay empty, even if you have a
+# .env file. So resumes are not parsed and jobs are not ranked. Public job
+# boards are read only when you press "Fetch now" in the admin.
+# To use your own keys, put them in compose.override.yaml, which git ignores:
+#
+#   services: { app: { environment: { OPENAI_API_KEY: ..., ANTHROPIC_API_KEY: ... } } }
+#
+# Artisan: docker compose exec app sh docker/dev-entrypoint.sh php artisan ...
+#
+# Tests, on a copy and with databases of their own (they need no running app):
+#
+#   docker compose run --rm test                  build and all PHP tests
+#   docker compose run --rm test <file>           only some PHP tests
+#   docker compose run --rm e2e                   the browser test
+#
+# podman-compose needs its profile named: podman-compose --profile test run --rm test
+
+x-dev: &dev
+  build: &build
+    context: docker
+    dockerfile: dev.Dockerfile
+    target: dev
+  pull_policy: build # quick when nothing changed, and never an old image after a git pull
+  init: true
+  security_opt: ["label=disable"] # lets SELinux systems (Fedora) read the mounted code
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+# Laravel reads .env, but a value set here wins, also an empty one. To set one,
+# use compose.override.yaml, see above.
+x-off: &off
+  ABLY_KEY: ""
+  ADZUNA_APP_ID: ""
+  ADZUNA_APP_KEY: ""
+  ANTHROPIC_API_KEY: ""
+  APP_KEY: "" # docker/dev-entrypoint.sh makes one
+  APP_PREVIOUS_KEYS: ""
+  AWS_ACCESS_KEY_ID: ""
+  AWS_ENDPOINT: ""
+  AWS_SECRET_ACCESS_KEY: ""
+  AWS_URL: ""
+  DB_SOCKET: ""
+  DB_URL: ""
+  DYNAMODB_ENDPOINT: ""
+  GITHUB_CLIENT_ID: ""
+  GITHUB_CLIENT_SECRET: ""
+  GOOGLE_CLIENT_ID: ""
+  GOOGLE_CLIENT_SECRET: ""
+  LOG_SLACK_WEBHOOK_URL: ""
+  MAIL_PASSWORD: ""
+  MAIL_URL: ""
+  MEMCACHED_PASSWORD: ""
+  OPENAI_API_KEY: ""
+  PAPERTRAIL_URL: ""
+  POSTMARK_TOKEN: ""
+  PUSHER_APP_ID: ""
+  PUSHER_APP_KEY: ""
+  PUSHER_APP_SECRET: ""
+  REDIS_PASSWORD: ""
+  REDIS_URL: ""
+  RESEND_KEY: ""
+  SENTRY_DSN: ""
+  SENTRY_LARAVEL_DSN: ""
+  SLACK_BOT_USER_OAUTH_TOKEN: ""
+  USAJOBS_AUTH_KEY: ""
+  VITE_SENTRY_DSN: ""
+
+x-services: &services
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USERNAME: throughline
+  DB_PASSWORD: throughline
+  REDIS_CLIENT: predis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  MAIL_MAILER: log
+  FILESYSTEM_DISK: local
+  PDFTOTEXT_BINARY: /usr/bin/pdftotext
+  PHP_CLI_SERVER_WORKERS: "4"
+  # Laravel's own cache files, away from the ones in your checkout, which may hold real keys
+  APP_CONFIG_CACHE: /tmp/home/config.php
+  APP_EVENTS_CACHE: /tmp/home/events.php
+  APP_PACKAGES_CACHE: /tmp/home/packages.php
+  APP_ROUTES_CACHE: /tmp/home/routes.php
+  APP_SERVICES_CACHE: /tmp/home/services.php
+
 services:
+  app:
+    <<: *dev
+    entrypoint: [sh, /app/docker/dev-entrypoint.sh]
+    command: [sh, docker/dev-start.sh]
+    environment:
+      <<: [*off, *services]
+      APP_NAME: Throughline
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:${WEB_PORT:-8000}
+      DB_DATABASE: throughline
+      LOG_CHANNEL: stderr
+      SESSION_DRIVER: redis
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      BROADCAST_CONNECTION: reverb
+      REVERB_APP_ID: local
+      REVERB_APP_KEY: local
+      REVERB_APP_SECRET: local
+      REVERB_HOST: localhost
+      REVERB_PORT: "8080"
+      REVERB_SCHEME: http
+      VITE_APP_NAME: Throughline
+      VITE_REVERB_APP_KEY: local
+      VITE_REVERB_HOST: localhost
+      VITE_REVERB_PORT: ${WS_PORT:-8080}
+      VITE_REVERB_SCHEME: http
+      VITE_SHOWN_PORT: ${VITE_PORT:-5173}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+      - "127.0.0.1:${VITE_PORT:-5173}:5173"
+      - "127.0.0.1:${WS_PORT:-8080}:8080"
+    volumes:
+      - .:/app
+      - .:/checkout
+      - node_modules:/app/node_modules
+      - vendor:/app/vendor
+      - packages:/packages
+    healthcheck:
+      test: [CMD, php, -r, "exit(@file_get_contents('http://127.0.0.1:8000/login') && @fsockopen('127.0.0.1', 5173) ? 0 : 1);"]
+      interval: 5s
+      timeout: 20s
+      retries: 20
+      start_period: 10m # the first start downloads the packages
+
   postgres:
-    image: pgvector/pgvector:pg16
-    container_name: throughline-postgres
+    image: docker.io/pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: throughline
       POSTGRES_USER: throughline
       POSTGRES_PASSWORD: throughline
-    ports:
-      - "5432:5432"
     volumes:
       - throughline-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U throughline -d throughline"]
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U throughline -d throughline"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
 
   redis:
-    image: redis:7-alpine
-    container_name: throughline-redis
-    ports:
-      - "6379:6379"
+    image: docker.io/library/redis:7-alpine
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [CMD, redis-cli, ping]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
+
+  test:
+    <<: *dev
+    profiles: [test] # not started by `up`
+    entrypoint: [sh, /app/docker/dev-entrypoint.sh, sh, /app/docker/dev-test.sh, test]
+    environment: &test_environment
+      <<: *services
+      APP_ENV: testing
+      REDIS_DB: "2" # not the running app's
+      REDIS_CACHE_DB: "3"
+      VITE_REVERB_APP_KEY: test # without a key the pages stay blank
+      VITE_REVERB_HOST: localhost
+      VITE_REVERB_PORT: "8080"
+      VITE_REVERB_SCHEME: http
+    volumes: &test_volumes
+      - .:/app:ro
+      - packages:/packages
+
+  e2e:
+    <<: *dev
+    profiles: [test]
+    build:
+      <<: *build
+      target: e2e
+    entrypoint: [sh, /app/docker/dev-entrypoint.sh, sh, /app/docker/dev-test.sh, e2e]
+    environment: *test_environment
+    volumes: *test_volumes
+    ipc: host # Chromium needs more shared memory than the default 64 MB
 
 volumes:
+  node_modules:
+  vendor:
+  packages:
   throughline-pgdata:

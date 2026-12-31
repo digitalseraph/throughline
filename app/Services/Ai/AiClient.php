@@ -11,6 +11,7 @@ use App\Services\Ai\Exceptions\RerankFailed;
 use App\Services\SiteSettings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 class AiClient
 {
@@ -33,7 +34,7 @@ class AiClient
 
         $model = $this->settings->get('openai_embeddings_model', 'text-embedding-3-small');
 
-        $response = Http::withToken(config('services.openai.api_key'))
+        $response = Http::withToken($this->apiKey('openai'))
             ->acceptJson()
             ->asJson()
             ->post('https://api.openai.com/v1/embeddings', [
@@ -56,6 +57,12 @@ class AiClient
         return $vector;
     }
 
+    /** Without a key the provider would refuse, but only after it has received the resume. */
+    protected function apiKey(string $provider): string
+    {
+        return config("services.$provider.api_key") ?: throw new RuntimeException("No API key is set for $provider.");
+    }
+
     public function parseResume(string $rawText): array
     {
         $this->enforceCostCeiling();
@@ -66,7 +73,7 @@ class AiClient
         $system = 'You extract structured data from resumes. Return ONLY compact JSON matching: {"text": "<plain-text summary>", "structured": {"name": "...", "titles": [...], "companies": [...], "skills": [...], "years_experience": <int|null>}}';
 
         $response = Http::withHeaders([
-            'x-api-key' => config('services.anthropic.api_key'),
+            'x-api-key' => $this->apiKey('anthropic'),
             'anthropic-version' => '2023-06-01',
         ])->acceptJson()->asJson()->post('https://api.anthropic.com/v1/messages', [
             'model' => $model,
@@ -135,7 +142,7 @@ class AiClient
             ));
 
         $response = Http::withHeaders([
-            'x-api-key' => config('services.anthropic.api_key'),
+            'x-api-key' => $this->apiKey('anthropic'),
             'anthropic-version' => '2023-06-01',
         ])->acceptJson()->asJson()->post('https://api.anthropic.com/v1/messages', [
             'model' => $model,
