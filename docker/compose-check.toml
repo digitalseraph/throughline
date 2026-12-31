@@ -6,9 +6,10 @@ tests = [["test"], ["e2e"]]
 
 [[live]]
 name = "server"
-file = "routes/web.php"
-append = "\nRoute::get('/live-check', fn () => 'live-check');\n"
-path = "/live-check"
+file = "resources/views/app.blade.php"
+find = "<head>"
+replace = "<head><!-- live-check -->"
+path = "/login"
 expect = "live-check"
 
 # Files that git ignores can hold real keys: no page may serve them
